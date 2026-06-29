@@ -1,0 +1,22 @@
+[project]
+name = "slidecast"
+version = "0.1.0"
+description = "Build narrated slide videos from PDFs/PPTX files and speaker notes."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+piper = [
+    "piper-tts>=1.4.2",
+]
+
+[project.scripts]
+slidecast = "slidecast.cli:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["slidecast"]

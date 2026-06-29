@@ -1,0 +1,138 @@
+Slide 1
+Good afternoon. I am Taisei Hirayama from Hokkaido University.This is joint work with Kohei Yoshida from Toyota Industries, Hiroki Sakaji, and Itsuki Noda.
+Today I will talk about online multi-agent pickup and delivery in dense warehouses.
+The key challenge is not only collision avoidance, but also avoiding blockage in narrow aisles and dead ends.
+Our proposal, SHARP, keeps a reserved way back to fixed Safe Havens.
+
+Slide 2
+Let me first clarify the problem setting.
+MAPF, or Multi-Agent Path Finding, finds collision-free paths for multiple robots.
+In the classical one-shot setting, all starts and goals are known in advance, so we solve one planning problem before execution.
+However, real warehouse operation is different.
+Robots receive pickup-and-delivery tasks: first go to a pickup location, then carry the item to a delivery location.
+Moreover, these tasks arrive online while robots are already moving.
+This leads to MAPD, where task assignment and path planning must be done sequentially during execution.
+So the key question is: how can we keep all robot paths safe and still complete every finitely released task?
+
+Slide 3
+In real warehouse design, space efficiency is a major requirement.
+To store more items or place more workstations in the same area, layouts can become very dense, with narrow aisles and dead ends.
+This is difficult for MAPD methods with completeness guarantees.
+Here, completeness means that, under the method’s assumptions, every finitely released task is eventually completed.
+Many such guarantees rely on well-formed layouts.
+Roughly speaking, a well-formed layout requires that any two endpoints can be connected by a path that does not pass through another endpoint.
+Dense warehouse layouts often violate this assumption.
+For example, pickup and delivery endpoints may be lined up along narrow aisles.
+Then, moving from one endpoint to another may force an agent to pass through other endpoints, and a locally collision-free path can still block future tasks.
+
+Slide 4 
+Tree-like and dead-end warehouse layouts are not toy examples.Several studies and real warehouse systems use dense storage, tree-like aisles, or dead-end structures for high space efficiency.
+Our focus is online MAPD in such layouts: tasks arrive sequentially, and we want a formal guarantee that all finitely released tasks can be completed.
+
+Slide 5
+Now I explain SHARP using an example.Initially, the agent is at its exclusive Haven.
+At task assignment time, SHARP uses SIPP, or Safe Interval Path Planning, as the path validator.Given the current reservation table, SIPP searches for a collision-free space-time path.
+SHARP commits a task only if the full path — current, pickup, delivery, and Haven — is feasible.The Haven is spatially protected, while the path is reserved in space-time.
+
+Slide 6
+Here, Task 1 is released with Pickup 1 and Delivery 1.SHARP checks whether the agent can complete it and return to its Haven.
+
+Slide 7
+Here, SIPP finds such a feasible full path.SHARP commits the task and reserves this full space-time path.
+
+Slide 8
+Then, the agent follows the reservation and moves to Pickup 1.
+
+Slide 9
+After that, the agent moves to Delivery 1 and completes Task 1.
+
+Slide 10
+While the agent is retreating, Task 2 appears.SHARP tries to replace the remaining retreat suffix with a new full path, but this SIPP search fails.
+
+Slide 11
+SHARP tries again as the agent moves, but it still fails.The old safety plan is not removed, so the agent keeps retreating.
+
+Slide 12
+Now SIPP succeeds.SHARP replaces only the remaining retreat suffix with a new path to Pickup 2, Delivery 2, and Haven.
+
+Slide 13
+After that, the agent just follows the new reservation.
+Moves to Pickup 2, …
+
+Slide 14
+Delivery 2, …
+
+Slide 15
+And the Haven.This is SHARP’s invariant: every busy or retreating agent always has a reserved space-time path back to its protected Haven.
+
+Slide 16
+A natural question is whether this is just another form of dummy paths or dummy endpoints.
+Some prior methods also use fallback paths, but the key difference is how replanning is handled.
+Prior methods replan a set of agents or tasks and recompute both task paths and fallback paths.
+In contrast, SHARP replans only one agent and recomputes only the remaining retreat path.
+This local replacement is important.
+It preserves the global invariant without changing other agents’ reservations, while prior completeness guarantees still rely on well-formed endpoint assumptions.
+
+Slide 17
+This slide positions SHARP relative to existing guarantees.
+TP-style methods are complete for well-formed maps.PIBT gives guarantees on biconnected maps.PIBTTP and PIBTTP-TA cover maps with a biconnected main area and dead ends.
+But dense warehouse layouts may be non-well-formed, non-biconnected, or close to tree structures.That is the gap we target.
+
+Slide 18
+Here is the scope of SHARP’s completeness guarantee.For a finite sequence of released tasks, each agent has one exclusive Haven. The task area is connected, and every Haven is reachable without passing through other Havens.Also, the SIPP horizon is at least the diameter of the task area, plus one step to enter a Haven.
+SHARP does not require well-formed endpoint structure or biconnectivity.Therefore, it can handle narrow aisles, dead ends, and tree layouts.
+
+Slide 19
+The proof intuition has four steps.
+First, every busy or retreating agent has a reserved way back.Second, if no new assignment is possible, agents keep following their reservations.
+Third, they eventually wait at Havens, so the task area becomes clear.Finally, from a clear task area, the connectivity assumptions make a remaining task feasible again.
+Repeating this completes all finitely released tasks.
+
+Slide 20
+Now we move to the experiments.
+We evaluate four map classes.The key case is the tree map: the baselines do not have completeness guarantees there, while SHARP’s conditions still apply.
+In these animations, SHARP completes the finite task streams on all four maps.
+
+Slide 21
+This heatmap shows success rates over different numbers of agents and task generation rates.Green means 100 percent success.
+As the layout becomes more restrictive, the baselines start to lose 100 percent success.On the tree map, none of the other methods maintains 100 percent success across the sweep.
+SHARP is the only tested method that is fully successful on all four map classes.
+
+Slide 22
+Next, we look at performance.
+Here I show normalized makespan with 30 agents.
+Makespan is completion time of all tasks.
+So, lower is better.
+Missing bars mean no successful runs.
+Where baselines also succeed, SHARP remains reasonably competitive.
+
+Slide 23
+Service time is the average completion time per task.It shows the same overall trend as makespan.
+So SHARP is not only robust; it also keeps task performance reasonably strong.
+
+Slide 24
+SHARP can also incorporate practical warehouse constraints through path validation.
+For example, we can add multi-location tasks, ordering constraints, rack or container states, dwell times, and direction or rotation costs.
+We can define these as additional failure conditions in full-path validation.This validation structure gives a natural way to include practical warehouse constraints.
+
+Slide 25
+Let me summarize.
+Dense warehouses break common MAPD assumptions.SHARP always reserves a way back to a protected Haven, which lets agents clear the task area and makes remaining tasks feasible again.
+In our experiments, SHARP achieved 100 percent success on all tested layouts and also showed strong task performance.
+Thank you. I am happy to take questions.
+
+Slide 26
+SHARP is slower because it is centralized and validates a full space-time path using SIPP before committing a task.SIPP searches over safe time intervals under the current reservation table, so it checks both movement and timing conflicts.
+In this representative setting, TP takes about 7 milliseconds per step, PIBT about 2.6, PIBTTP-TA about 3.1, and SHARP about 68 milliseconds per step.So SHARP trades stronger robustness for higher per-step planning cost.
+However, in the scalability check, even the larger cases with 200 agents and 100 agents were much less than one second per timestep.The algorithm is polynomial per timestep, and there is room for speedup, for example by parallelizing SIPP searches for different task-assignment candidates.
+
+Slide 27
+Q1. How should Havens be chosen in practice?A simple choice is to use each agent’s initial position as its Haven, especially if robots start from parking cells, or charging stations.The important conditions are that Havens are exclusive, distinct, and reachable from the task area without passing through other Havens.
+Q2. Is the main contribution the Haven itself, or the reassignment policy?The fixed-Haven reservation invariant is the core contribution for the guarantee.It ensures that every busy or retreating agent always has a reserved way back to a protected Haven.
+The reassignment policy is mainly for efficiency.By replacing only the remaining retreat suffix, SHARP can improve makespan and service time while preserving the invariant.
+Q3. Why is SHARP slower than the baselines?Previous slide.
+Q4. Why did you compare against TP, PIBT, and PIBTTP-TA?We chose them as representative MAPD methods with different structural guarantees.TP represents methods for well-formed layouts.PIBT represents methods with guarantees on biconnected maps.PIBTTP-TA extends this direction to biconnected-deadend maps.
+The goal is not to claim that SHARP dominates every possible MAPD algorithm.Rather, we compare against representative methods whose guarantees rely on common map-structure assumptions, and evaluate what happens when the warehouse layout becomes dense, dead-end-rich, or tree-like.
+Q5. What happens with dwell times, delays, or robot failures?The formal guarantee in this talk assumes the standard MAPD setting: pickup and delivery are completed immediately, and robots execute the reserved paths as planned.
+Deterministic dwell times, such as loading or unloading times, can be represented as reserved waiting actions in the path validator.Small execution delays may be handled in practice by adding time or space buffers to the reservation table.
+However, large stochastic delays, robot failures, or unexpected blockages require an additional monitoring and recovery mechanism.Q6. What is SIPP, and why do you use it?SIPP stands for Safe Interval Path Planning.It plans a path in space-time by using safe time intervals for each cell, based on the reservation table.This is useful for SHARP because we need to check not only where an agent moves, but also when it can safely occupy each cell or traverse each edge.In principle, SHARP is not tied to SIPP; any planner that can validate a full collision-free space-time path under reservations could be used, like space time A*.
